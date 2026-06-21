@@ -1,0 +1,10 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: authentication-service
+          uri: http://authentication-service:8082
+        - id: user-service
+          uri: http://user-service:8081
+        - id: order-service
+          uri: http://order-service:8083

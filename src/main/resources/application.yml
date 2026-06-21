@@ -1,0 +1,76 @@
+spring:
+  #profiles:
+    #active: local
+  application:
+    name: gateway-service
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+
+          routes:
+            - id: authentication-service
+              uri: ${AUTH_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: authService
+                    fallbackUri: forward:/fallback/auth
+
+            - id: user-service
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - name: Path
+                  args:
+                    patterns:
+                      - /api/v1/users/**
+                      - /api/v1/cards/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: userService
+                    fallbackUri: forward:/fallback/users
+
+            - id: order-service
+              uri: ${ORDER_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/orders/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: orderService
+                    fallbackUri: forward:/fallback/orders
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET:mySuperSecretKeyForJWTGenerationThatIsLongEnoughForHS256AndMoreSecure12345}
+  access:
+    expiration: ${JWT_ACCESS_EXPIRATION:900000}
+  refresh:
+    expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.innowise.gatewayservice: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: INFO
+
+    org.springframework.http.server.reactive: DEBUG
+    org.springframework.web.reactive: DEBUG
