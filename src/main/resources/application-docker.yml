@@ -1,10 +1,36 @@
 spring:
   cloud:
     gateway:
-      routes:
-        - id: authentication-service
-          uri: http://authentication-service:8082
-        - id: user-service
-          uri: http://user-service:8081
-        - id: order-service
-          uri: http://order-service:8083
+      server:
+        webflux:
+          routes:
+            - id: authentication-service
+              uri: ${AUTH_SERVICE_URL:http://authentication-service:8082}
+              predicates:
+                - Path=/api/auth/**
+
+            - id: user-service
+              uri: ${USER_SERVICE_URL:http://user-service:8081}
+              predicates:
+                - name: Path
+                  args:
+                    patterns:
+                      - /api/v1/users/**
+                      - /api/v1/cards/**
+
+            - id: order-service
+              uri: ${ORDER_SERVICE_URL:http://order-service:8083}
+              predicates:
+                - Path=/api/orders/**
+
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET:mySuperSecretKeyForJWTGenerationThatIsLongEnoughForHS256AndMoreSecure12345}
+
+logging:
+  level:
+    com.innowise.gatewayservice: INFO
+    org.springframework.cloud.gateway: INFO
